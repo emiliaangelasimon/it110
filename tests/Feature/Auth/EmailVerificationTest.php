@@ -3,9 +3,12 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use App\Notifications\VerifyEmailCode;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
@@ -57,6 +60,74 @@ class EmailVerificationTest extends TestCase
 
         $this->assertTrue($user->fresh()->hasVerifiedEmail());
         $response->assertRedirect(route('dashboard', absolute: false).'?verified=1');
+    }
+
+    public function test_email_can_be_verified_with_a_code(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->unverified()->create();
+        $code = null;
+
+        $user->sendEmailVerificationNotification();
+
+        Notification::assertSentTo(
+            $user,
+            VerifyEmailCode::class,
+            function (VerifyEmailCode $notification) use (&$code): bool {
+                $code = $notification->code;
+
+                return true;
+            },
+        );
+
+        $this->actingAs($user)
+            ->post(route('verification.code'), ['code' => $code])
+            ->assertRedirect(route('dashboard', absolute: false));
+
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_email_cannot_be_verified_with_an_invalid_code(): void
+    {
+        Notification::fake();
+
+        $user = User::factory()->unverified()->create();
+        $code = null;
+        $user->sendEmailVerificationNotification();
+
+        Notification::assertSentTo(
+            $user,
+            VerifyEmailCode::class,
+            function (VerifyEmailCode $notification) use (&$code): bool {
+                $code = $notification->code;
+
+                return true;
+            },
+        );
+
+        $this->actingAs($user)
+            ->post(route('verification.code'), [
+                'code' => $code === '000000' ? '111111' : '000000',
+            ])
+            ->assertSessionHasErrors('code');
+
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+    }
+
+    public function test_email_cannot_be_verified_with_an_expired_code(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $user->forceFill([
+            'email_verification_code' => Hash::make('123456'),
+            'email_verification_code_expires_at' => now()->subMinute(),
+        ])->save();
+
+        $this->actingAs($user)
+            ->post(route('verification.code'), ['code' => '123456'])
+            ->assertSessionHasErrors('code');
+
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
     }
 
     public function test_email_is_not_verified_with_invalid_hash()
