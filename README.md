@@ -97,4 +97,3 @@ Requests to PokéAPI were reset on one Wi-Fi network but worked on a phone hotsp
 
 - Data: PokéAPI. Pictures: the PokeAPI/sprites repository on GitHub. Pokémon belongs to its respective owners.
 - Template: Laravel React starter kit.
-- AI tools: Claude helped with setup, troubleshooting, this README, and code for the API service, chapter page and missing-data check. *(Add any other AI tools or borrowed code your group used.)*
