@@ -42,7 +42,10 @@ class PokeApiService
             ])
             ->all();
     }
-
+    public function exists(int $id): bool
+    {
+        return isset($this->all()[$id - 1]);
+    }
     private function all(): array
     {
         try {

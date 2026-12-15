@@ -13,13 +13,17 @@ use Inertia\Response;
 
 class FavoriteController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, \App\Services\PokeApiService $pokeApi): Response
     {
         return Inertia::render('favorites/index', [
             'favorites' => $request->user()
                 ->favorites()
                 ->latest()
-                ->get(),
+                ->get()
+                ->each(fn ($favorite) => $favorite->setAttribute(
+                    'available',
+                    $pokeApi->exists($favorite->pokemon_id)
+                )),
         ]);
     }
 
