@@ -2,32 +2,54 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
+use App\Services\PokeApiService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Inertia\Inertia;
+use Inertia\Response;
+use Throwable;
 
 class PokemonController extends Controller
 {
-    public function index()
+    private const PER_PAGE = 20;
+
+    public function index(Request $request, PokeApiService $pokeApi): Response
     {
-        $page = request('page', 1);
-        $limit = 20;
-        $offset = ($page - 1) * $limit;
+        $page = max(1, (int) $request->query('page', 1));
+        $fromBackup = false;
 
-        $data = Cache::remember("pokemon.list.$page", now()->addHours(24), function () use ($limit, $offset) {
-            $response = Http::timeout(10)->get('https://pokeapi.co/api/v2/pokemon', [
-                'limit' => $limit,
-                'offset' => $offset,
-            ]);
-
-            return $response->successful() ? $response->json() : null;
-        });
+        try {
+            $data = $pokeApi->list($page, self::PER_PAGE);
+        } catch (Throwable $e) {
+            Log::warning('PokeAPI request failed: ' . $e->getMessage());
+            $data = $this->backupData($page, self::PER_PAGE);
+            $fromBackup = true;
+        }
 
         return Inertia::render('pokemon/index', [
-            'pokemon' => $data['results'] ?? [],
-            'total' => $data['count'] ?? 0,
-            'page' => (int) $page,
-            'error' => $data === null ? 'Could not load Pokémon right now.' : null,
+            'pokemon' => $data['results'],
+            'pagination' => [
+                'page' => $page,
+                'perPage' => self::PER_PAGE,
+                'total' => $data['total'],
+                'lastPage' => max(1, (int) ceil($data['total'] / self::PER_PAGE)),
+            ],
+            'favoriteIds' => $request->user()->favorites()->pluck('pokemon_id'),
+            'fromBackup' => $fromBackup,
         ]);
     }
+
+    private function backupData(int $page, int $perPage): array
+    {
+        $path = storage_path('app/pokemon-backup.json');
+        $all = file_exists($path)
+            ? (json_decode(file_get_contents($path), true) ?? [])
+            : [];
+
+        return [
+            'total' => count($all),
+            'results' => array_slice($all, ($page - 1) * $perPage, $perPage),
+        ];
+
+        }
 }
