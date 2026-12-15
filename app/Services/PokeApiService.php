@@ -38,9 +38,10 @@ class PokeApiService
             ->map(fn ($pokemon, $index) => [
                 'id' => $first + $index,
                 'name' => $pokemon['name'],
-                'image' => 'https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/' . ($first + $index) . '.png',
+                'image' => '/sprites/' . ($first + $index) . '.png',
             ])
             ->all();
+            
     }
     public function exists(int $id): bool
     {
