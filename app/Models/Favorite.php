@@ -9,6 +9,9 @@ class Favorite extends Model
 {
     protected $fillable = ['user_id', 'pokemon_id', 'pokemon_name', 'note'];
 
+    /**
+     * @return BelongsTo<User, $this>
+     */
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);

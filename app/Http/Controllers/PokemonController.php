@@ -21,7 +21,7 @@ class PokemonController extends Controller
         try {
             $data = $pokeApi->list($page, self::PER_PAGE);
         } catch (Throwable $e) {
-            Log::warning('PokeAPI request failed: ' . $e->getMessage());
+            Log::warning('PokeAPI request failed: '.$e->getMessage());
             $data = $this->backupData($page, self::PER_PAGE);
             $fromBackup = true;
         }
@@ -38,6 +38,7 @@ class PokemonController extends Controller
             'fromBackup' => $fromBackup,
         ]);
     }
+
     public function chapter(int $generation, PokeApiService $pokeApi): Response
     {
         return Inertia::render('pokemon/chapter', [
@@ -45,17 +46,36 @@ class PokemonController extends Controller
             'pokemon' => $pokeApi->generation($generation),
         ]);
     }
+
+    /**
+     * @return array{total: int, results: list<array{name: string, url: string}>}
+     */
     private function backupData(int $page, int $perPage): array
     {
         $path = storage_path('app/pokemon-backup.json');
-        $all = file_exists($path)
-            ? (json_decode(file_get_contents($path), true) ?? [])
-            : [];
+        $backup = is_readable($path) ? file_get_contents($path) : false;
+        $decoded = $backup === false ? [] : json_decode($backup, true);
+        $all = [];
+
+        if (is_array($decoded)) {
+            foreach ($decoded as $item) {
+                if (
+                    is_array($item)
+                    && is_string($item['name'] ?? null)
+                    && is_string($item['url'] ?? null)
+                ) {
+                    $all[] = [
+                        'name' => $item['name'],
+                        'url' => $item['url'],
+                    ];
+                }
+            }
+        }
 
         return [
             'total' => count($all),
             'results' => array_slice($all, ($page - 1) * $perPage, $perPage),
         ];
 
-        }
+    }
 }

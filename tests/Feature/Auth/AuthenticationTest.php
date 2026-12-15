@@ -32,6 +32,22 @@ class AuthenticationTest extends TestCase
         $response->assertRedirect(route('dashboard', absolute: false));
     }
 
+    public function test_users_can_authenticate_with_a_normalized_gmail_alias()
+    {
+        $user = User::factory()->create([
+            'email' => 'test.user@gmail.com',
+            'normalized_email' => 'testuser@gmail.com',
+        ]);
+
+        $response = $this->post(route('login.store'), [
+            'email' => 'testuser+tag@gmail.com',
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticatedAs($user);
+        $response->assertRedirect(route('dashboard', absolute: false));
+    }
+
     /* @chisel-2fa */
     public function test_users_with_two_factor_enabled_are_redirected_to_two_factor_challenge()
     {

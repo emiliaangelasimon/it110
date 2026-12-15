@@ -5,6 +5,8 @@ namespace Tests\Feature;
 use App\Models\Favorite;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
+use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
 class FavoriteTest extends TestCase
@@ -23,6 +25,25 @@ class FavoriteTest extends TestCase
     public function test_guests_are_redirected_to_login(): void
     {
         $this->get(route('favorites.index'))->assertRedirect(route('login'));
+    }
+
+    public function test_user_can_read_their_favorites(): void
+    {
+        Http::fake([
+            '*' => Http::response([], 503),
+        ]);
+
+        $user = User::factory()->create();
+        $this->makeFavorite($user);
+
+        $this->actingAs($user)
+            ->get(route('favorites.index'))
+            ->assertOk()
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('favorites/index')
+                ->has('favorites', 1)
+                ->where('favorites.0.pokemon_name', 'pikachu')
+                ->where('favorites.0.available', true));
     }
 
     public function test_user_can_add_a_favorite(): void

@@ -4,6 +4,7 @@ namespace App\Services;
 
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Throwable;
 
 class PokeApiService
@@ -15,10 +16,13 @@ class PokeApiService
         7 => [722, 809], 8 => [810, 905], 9 => [906, 1025],
     ];
 
+    /**
+     * @return array{total: int, results: list<array{name: string, url: string}>}
+     */
     public function list(int $page, int $perPage): array
     {
         return Cache::remember("pokemon.page.$page.$perPage", now()->addHours(24), function () use ($page, $perPage) {
-            $data = Http::timeout(10)->retry(3, 500)
+            $data = Http::acceptJson()->timeout(10)->retry(3, 500)
                 ->get('https://pokeapi.co/api/v2/pokemon', [
                     'limit' => $perPage,
                     'offset' => ($page - 1) * $perPage,
@@ -30,32 +34,53 @@ class PokeApiService
         });
     }
 
+    /**
+     * @return list<array{id: int, name: string, image: string}>
+     */
     public function generation(int $number): array
     {
         [$first, $last] = self::GENERATIONS[$number];
 
-        return collect(array_slice($this->all(), $first - 1, $last - $first + 1))
-            ->map(fn ($pokemon, $index) => [
+        $pokemon = [];
+
+        foreach (array_slice($this->all(), $first - 1, $last - $first + 1) as $index => $item) {
+            $pokemon[] = [
                 'id' => $first + $index,
-                'name' => $pokemon['name'],
-                'image' => '/sprites/' . ($first + $index) . '.png',
-            ])
-            ->all();
-            
+                'name' => $item['name'],
+                'image' => '/sprites/'.($first + $index).'.png',
+            ];
+        }
+
+        return $pokemon;
+
     }
+
     public function exists(int $id): bool
     {
         return isset($this->all()[$id - 1]);
     }
+
+    /**
+     * @return list<array{name: string, url: string}>
+     */
     private function all(): array
     {
         try {
-            return Cache::remember('pokemon.all', now()->addHours(24), fn () => Http::timeout(10)->retry(3, 500)
+            return Cache::remember('pokemon.all', now()->addHours(24), fn () => Http::acceptJson()->timeout(10)->retry(3, 500)
                 ->get('https://pokeapi.co/api/v2/pokemon', ['limit' => 1025])
                 ->throw()
                 ->json('results'));
-        } catch (Throwable) {
-            return json_decode(file_get_contents(storage_path('app/pokemon-backup.json')), true) ?? [];
+        } catch (Throwable $exception) {
+            Log::warning('PokéAPI catalog request failed; using local backup.', [
+                'exception' => $exception->getMessage(),
+            ]);
+
+            $path = storage_path('app/pokemon-backup.json');
+            $backup = is_readable($path) ? file_get_contents($path) : false;
+
+            return $backup === false
+                ? []
+                : (json_decode($backup, true) ?? []);
         }
     }
 }

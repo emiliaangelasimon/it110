@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Settings;
 
 use App\Concerns\ProfileValidationRules;
+use App\Support\EmailNormalizer;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Str;
@@ -17,7 +18,11 @@ class ProfileUpdateRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         if (config('fortify.lowercase_usernames') && is_string($this->input('email'))) {
-            $this->merge(['email' => Str::lower($this->input('email'))]);
+            $email = Str::lower($this->input('email'));
+            $this->merge([
+                'email' => $email,
+                'normalized_email' => EmailNormalizer::normalize($email),
+            ]);
         }
     }
 
