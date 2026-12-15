@@ -7,9 +7,15 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import { logout } from '@/routes';
+import { resend } from '@/routes/register';
 import { code, send } from '@/routes/verification';
 
-export default function VerifyEmail({ status }: { status?: string }) {
+type Props = {
+    status?: string;
+    pendingEmail?: string;
+};
+
+export default function VerifyEmail({ status, pendingEmail }: Props) {
     return (
         <>
             <Head title="Email verification" />
@@ -19,6 +25,12 @@ export default function VerifyEmail({ status }: { status?: string }) {
                     A new verification code has been sent to the email address
                     you provided during registration.
                 </div>
+            )}
+
+            {pendingEmail && (
+                <p className="mb-4 text-center text-sm text-muted-foreground">
+                    Enter the code sent to {pendingEmail}.
+                </p>
             )}
 
             <Form
@@ -50,7 +62,10 @@ export default function VerifyEmail({ status }: { status?: string }) {
                 )}
             </Form>
 
-            <Form {...send.form()} className="mt-6 text-center">
+            <Form
+                {...(pendingEmail ? resend.form() : send.form())}
+                className="mt-6 text-center"
+            >
                 {({ processing }) => (
                     <>
                         <Button disabled={processing} variant="secondary">
@@ -74,5 +89,5 @@ export default function VerifyEmail({ status }: { status?: string }) {
 VerifyEmail.layout = {
     title: 'Email verification',
     description:
-        'Please verify your email address by clicking on the link we just emailed to you.',
+        'Please verify your email address by entering the code we emailed to you.',
 };

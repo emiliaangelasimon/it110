@@ -1,14 +1,31 @@
 <?php
 
 use App\Http\Controllers\FavoriteController;
+use App\Http\Controllers\PendingRegistrationController;
 use App\Http\Controllers\PokemonController;
 use App\Http\Controllers\VerifyEmailCodeController;
 use Illuminate\Support\Facades\Route;
 
 Route::inertia('/', 'welcome')->name('home');
 
+Route::get('register', [PendingRegistrationController::class, 'create'])
+    ->middleware('guest')
+    ->name('register');
+
+Route::post('register', [PendingRegistrationController::class, 'store'])
+    ->middleware(['guest', 'throttle:6,1'])
+    ->name('register.store');
+
+Route::get('register/verify', [PendingRegistrationController::class, 'verify'])
+    ->middleware('guest')
+    ->name('register.verify');
+
+Route::post('register/resend', [PendingRegistrationController::class, 'resend'])
+    ->middleware(['guest', 'throttle:6,1'])
+    ->name('register.resend');
+
 Route::post('email/verification-code', [VerifyEmailCodeController::class, 'store'])
-    ->middleware(['auth', 'throttle:6,1'])
+    ->middleware('throttle:6,1')
     ->name('verification.code');
 
 Route::middleware(['auth', 'verified'])->group(function () {
