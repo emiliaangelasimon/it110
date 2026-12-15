@@ -38,7 +38,13 @@ class PokemonController extends Controller
             'fromBackup' => $fromBackup,
         ]);
     }
-
+    public function chapter(int $generation, PokeApiService $pokeApi): Response
+    {
+        return Inertia::render('pokemon/chapter', [
+            'generation' => $generation,
+            'pokemon' => $pokeApi->generation($generation),
+        ]);
+    }
     private function backupData(int $page, int $perPage): array
     {
         $path = storage_path('app/pokemon-backup.json');

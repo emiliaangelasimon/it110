@@ -16,4 +16,5 @@ Route::middleware(['auth', 'verified'])->group(function () {
 require __DIR__.'/settings.php';
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('pokemon', [PokemonController::class, 'index'])->name('pokemon.index');
+    Route::get('chapters/{generation}', [PokemonController::class, 'chapter'])->whereNumber('generation')->where('generation', '[1-9]')->name('pokemon.chapter');
 });
