@@ -45,6 +45,12 @@ class PokemonController extends Controller
             'pokemon' => $pokeApi->generation($generation),
         ]);
     }
+        public function show(int $id, PokeApiService $pokeApi): \Illuminate\Http\JsonResponse
+    {
+        abort_unless($id >= 1 && $id <= 1025, 404);
+
+        return response()->json($pokeApi->detailsWithFallback($id));
+    }
     private function backupData(int $page, int $perPage): array
     {
         $path = storage_path('app/pokemon-backup.json');

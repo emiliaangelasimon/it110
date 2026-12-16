@@ -47,6 +47,42 @@ class PokeApiService
     {
         return isset($this->all()[$id - 1]);
     }
+        public function details(int $id): array
+    {
+        return Cache::remember("pokemon.details.$id", now()->addHours(24), function () use ($id) {
+            $data = Http::timeout(10)->retry(3, 500)
+                ->get("https://pokeapi.co/api/v2/pokemon/$id")
+                ->throw()
+                ->json();
+
+            return [
+                'id' => $data['id'],
+                'name' => $data['name'],
+                'types' => collect($data['types'])->pluck('type.name')->all(),
+                'height' => $data['height'] / 10,
+                'weight' => $data['weight'] / 10,
+                'abilities' => collect($data['abilities'])->pluck('ability.name')->all(),
+            ];
+        });
+    }
+        public function detailsWithFallback(int $id): array
+    {
+        try {
+            return $this->details($id) + ['fromBackup' => false];
+        } catch (Throwable) {
+            $pokemon = $this->all()[$id - 1] ?? null;
+
+            return [
+                'id' => $id,
+                'name' => $pokemon['name'] ?? 'unknown',
+                'types' => [],
+                'height' => null,
+                'weight' => null,
+                'abilities' => [],
+                'fromBackup' => true,
+            ];
+        }
+    }
     private function all(): array
     {
         try {
