@@ -1,3 +1,7 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap');
+
+@import url('https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap');
+
 @import 'tailwindcss';
 
 @import 'tw-animate-css';
@@ -9,7 +13,7 @@
 
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Poppins', 'Segoe UI', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
 
@@ -62,74 +66,74 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --background: #f5f5f5;
+    --foreground: #222224;
+    --card: #ffffff;
+    --card-foreground: #222224;
+    --popover: #ffffff;
+    --popover-foreground: #222224;
+    --primary: #ee1515;
+    --primary-foreground: #ffffff;
+    --secondary: #3b4cca;
+    --secondary-foreground: #ffffff;
+    --muted: #eeeef1;
+    --muted-foreground: #62626a;
+    --accent: #ffde00;
+    --accent-foreground: #222224;
+    --destructive: #d20d20;
+    --destructive-foreground: #ffffff;
+    --border: #e2e2e6;
+    --input: #d1d1d7;
+    --ring: #3b4cca;
+    --chart-1: #ee1515;
+    --chart-2: #3b4cca;
+    --chart-3: #ffde00;
+    --chart-4: #2e9c61;
+    --chart-5: #7d58c2;
+    --radius: 0.875rem;
+    --sidebar: #222224;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #ffde00;
+    --sidebar-primary-foreground: #222224;
+    --sidebar-accent: #ee1515;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #ffde00;
+    --sidebar-ring: #ffde00;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --background: #19191d;
+    --foreground: #f5f5f5;
+    --card: #242429;
+    --card-foreground: #f5f5f5;
+    --popover: #242429;
+    --popover-foreground: #f5f5f5;
+    --primary: #ee1515;
+    --primary-foreground: #ffffff;
+    --secondary: #6675f0;
+    --secondary-foreground: #ffffff;
+    --muted: #2d2d34;
+    --muted-foreground: #b7b7c0;
+    --accent: #ffde00;
+    --accent-foreground: #222224;
+    --destructive: #f04452;
+    --destructive-foreground: #ffffff;
+    --border: #3c3c44;
+    --input: #45454f;
+    --ring: #8792ff;
+    --chart-1: #ff5959;
+    --chart-2: #8792ff;
+    --chart-3: #ffde00;
+    --chart-4: #55c58a;
+    --chart-5: #b493f2;
+    --sidebar: #222224;
+    --sidebar-foreground: #ffffff;
+    --sidebar-primary: #ffde00;
+    --sidebar-primary-foreground: #222224;
+    --sidebar-accent: #ee1515;
+    --sidebar-accent-foreground: #ffffff;
+    --sidebar-border: #ffde00;
+    --sidebar-ring: #ffde00;
 }
 
 @layer base {
@@ -137,7 +141,331 @@
         @apply border-border outline-ring/50;
     }
 
-    body {
+    body,
+    .pokemon-page-background {
         @apply bg-background text-foreground;
+        background-image:
+            radial-gradient(
+                circle at 10% 12%,
+                color-mix(in srgb, var(--accent) 22%, transparent),
+                transparent 28rem
+            ),
+            radial-gradient(
+                circle at 92% 16%,
+                color-mix(in srgb, var(--secondary) 16%, transparent),
+                transparent 28rem
+            ),
+            radial-gradient(
+                circle at 82% 84%,
+                color-mix(in srgb, var(--primary) 13%, transparent),
+                transparent 30rem
+            );
+        background-attachment: fixed;
+        font-family: var(--font-sans);
+    }
+}
+
+.dark body,
+.dark .pokemon-page-background {
+    background-image:
+        radial-gradient(
+            circle at 10% 12%,
+            color-mix(in srgb, var(--accent) 8%, transparent),
+            transparent 28rem
+        ),
+        radial-gradient(
+            circle at 92% 16%,
+            color-mix(in srgb, var(--secondary) 8%, transparent),
+            transparent 28rem
+        ),
+        radial-gradient(
+            circle at 82% 84%,
+            color-mix(in srgb, var(--primary) 8%, transparent),
+            transparent 30rem
+        );
+}
+
+@layer components {
+    .pokemon-button {
+        border: 1px solid #ffffffcc;
+        box-shadow:
+            0 1px 2px #2222241a,
+            0 3px 8px #2222241f;
+    }
+
+    [data-slot='card'] {
+        border-radius: 1rem;
+        border-color: var(--border);
+        box-shadow: 0 2px 8px
+            color-mix(in srgb, var(--foreground) 5%, transparent);
+    }
+
+    [data-slot='input'] {
+        border-radius: 0.85rem;
+        background-color: var(--card);
+    }
+}
+
+@layer utilities {
+    .pokemon-shadow {
+        box-shadow:
+            0 1px 3px color-mix(in srgb, var(--foreground) 5%, transparent),
+            0 8px 20px color-mix(in srgb, var(--foreground) 6%, transparent);
+        transition:
+            transform 180ms ease,
+            box-shadow 180ms ease,
+            border-color 180ms ease;
+    }
+
+    .pokemon-shadow:hover {
+        transform: translateY(-1px);
+        box-shadow:
+            0 2px 6px color-mix(in srgb, var(--foreground) 6%, transparent),
+            0 10px 24px color-mix(in srgb, var(--foreground) 8%, transparent);
+    }
+
+    .dark .pokemon-shadow {
+        box-shadow:
+            0 2px 6px #0000003d,
+            0 12px 28px #00000030;
+    }
+
+    .pokemon-artwork {
+        display: block;
+        max-width: min(100%, 12rem);
+        max-height: 12rem;
+        image-rendering: pixelated;
+        object-fit: contain;
+        filter: drop-shadow(0 4px 5px #2222241a);
+        transition: transform 220ms ease;
+    }
+
+    .pokemon-artwork:hover {
+        transform: scale(1.02);
+    }
+
+    .pokemon-float {
+        animation: pokemon-float 10s ease-in-out infinite;
+    }
+
+    @keyframes pokemon-float {
+        0%,
+        100% {
+            transform: translateY(0) rotate(-2deg);
+        }
+
+        50% {
+            transform: translateY(-5px) rotate(1deg);
+        }
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pokemon-float,
+    .pokemon-shadow,
+    .pokemon-artwork {
+        animation: none;
+        transition: none;
+    }
+
+    .pokemon-shadow:hover,
+    .pokemon-artwork:hover {
+        transform: none;
+    }
+}
+
+.welcome-decoration-float {
+    animation: welcome-character-float 5s ease-in-out infinite;
+}
+
+.welcome-pokeball {
+    position: absolute;
+    border: 2px solid #222224;
+    border-radius: 9999px;
+    background: linear-gradient(
+        to bottom,
+        #ee1515 0 46%,
+        #222224 46% 54%,
+        #ffffff 54% 100%
+    );
+}
+
+.welcome-pokeball::after {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 32%;
+    aspect-ratio: 1;
+    border: 2px solid #222224;
+    border-radius: 50%;
+    background: #ffffff;
+    content: '';
+    transform: translate(-50%, -50%);
+}
+
+@keyframes welcome-character-float {
+    0%,
+    100% {
+        translate: 0 0;
+    }
+
+    50% {
+        translate: 0 -10px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .welcome-decoration-float {
+        animation: none;
+    }
+}
+
+.favorites-page {
+    background-color: transparent;
+    background-image: radial-gradient(#ffffff24 1px, transparent 1px);
+    background-size: 22px 22px;
+}
+
+.pokemon-page-background:has(.favorites-page) {
+    background-color: #3b4cca;
+}
+
+.favorites-page::before {
+    position: absolute;
+    right: -7rem;
+    bottom: 3rem;
+    width: 22rem;
+    height: 22rem;
+    border: 1.25rem solid #ffffff1f;
+    border-radius: 50%;
+    content: '';
+    pointer-events: none;
+}
+
+.favorites-display-heading {
+    font-family: 'Fredoka', var(--font-sans);
+}
+
+.favorites-dex-banner h1 {
+    text-shadow: 3px 3px 0 #222224;
+}
+
+.favorites-art-area {
+    background-color: #3b4cca;
+    background-image:
+        radial-gradient(
+            circle at center,
+            transparent 0 25%,
+            #ffffff24 26% 28%,
+            transparent 29%
+        ),
+        radial-gradient(#ffffff24 1px, transparent 1px);
+    background-position:
+        0 0,
+        12px 12px;
+    background-size:
+        88px 88px,
+        24px 24px;
+}
+
+.favorites-trading-card {
+    box-shadow: 6px 6px 0 #222224;
+    transition:
+        transform 180ms ease,
+        box-shadow 180ms ease;
+}
+
+.favorites-trading-card:hover {
+    transform: translateY(-4px) rotate(2deg);
+    box-shadow: 10px 10px 0 #222224;
+}
+
+.favorites-card-emblem {
+    background-image: radial-gradient(#3b4cca24 1px, transparent 1px);
+    background-size: 10px 10px;
+    box-shadow:
+        0 0 28px #ffffffa6,
+        5px 5px 0 #222224;
+    transition: transform 180ms ease;
+}
+
+.favorites-trading-card:hover .favorites-card-emblem {
+    animation: favorites-fallback-bounce 450ms ease-in-out;
+}
+
+@keyframes favorites-fallback-bounce {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-8px);
+    }
+}
+
+.favorites-heart-control {
+    transition:
+        transform 160ms ease,
+        box-shadow 160ms ease;
+}
+
+.favorites-heart-control:hover {
+    transform: translateY(-2px) scale(1.08);
+    box-shadow: 3px 4px 0 #222224;
+}
+
+.favorites-empty-silhouette span:nth-child(1),
+.favorites-empty-silhouette span:nth-child(2) {
+    opacity: 0.4;
+}
+
+[data-slot='sidebar'][data-variant='inset'][data-side='left']
+    > div:nth-child(2) {
+    border-right: 3px solid #ffde00;
+}
+
+[data-slot='sidebar'][data-mobile='true'] {
+    border-right: 3px solid #ffde00;
+}
+
+[data-sidebar='menu-button'][data-active='true'] {
+    position: relative;
+    background-color: #ee1515;
+    color: #ffffff;
+}
+
+[data-sidebar='menu-button'][data-active='true']::before {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    width: 4px;
+    border-radius: 0 4px 4px 0;
+    background-color: #ffde00;
+    content: '';
+}
+
+[data-sidebar='menu-button'][data-active='true']:hover {
+    background-color: #cc0000;
+    color: #ffffff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .favorites-trading-card {
+        transition: none;
+    }
+
+    .favorites-trading-card:hover {
+        transform: none;
+    }
+
+    .favorites-card-emblem,
+    .favorites-heart-control {
+        transition: none;
+    }
+
+    .favorites-trading-card:hover .favorites-card-emblem {
+        animation: none;
     }
 }
