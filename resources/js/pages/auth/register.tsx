@@ -55,7 +55,11 @@ export default function Register({ passwordRules }: Props) {
                                     name="email"
                                     placeholder="email@example.com"
                                 />
-                                <InputError message={errors.email} />
+                                <InputError
+                                    message={
+                                        errors.email ?? errors.normalized_email
+                                    }
+                                />
                             </div>
 
                             <div className="grid gap-2">
@@ -115,6 +119,7 @@ export default function Register({ passwordRules }: Props) {
 }
 
 Register.layout = {
-    title: 'Create an account',
-    description: 'Enter your details below to create your account',
+    title: 'Create your Pokédex account',
+    description:
+        'Save favorites, build collections and keep notes. It is free.',
 };

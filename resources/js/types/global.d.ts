@@ -12,6 +12,8 @@ declare module '@inertiajs/core' {
             name: string;
             auth: Auth;
             sidebarOpen: boolean;
+            favoriteIds: number[];
+            apiStatus: { stale: boolean };
             [key: string]: unknown;
         };
     }

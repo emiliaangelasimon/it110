@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\User;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
@@ -29,7 +30,33 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('pokedex.index', absolute: false));
+    }
+
+    public function test_the_seeded_demo_user_can_log_in()
+    {
+        // The seeder overrides only the email; the alias-proof copy must follow it, or login (which
+        // looks accounts up by normalized_email) never finds the demo account.
+        $this->seed(DatabaseSeeder::class);
+
+        $this->post(route('login.store'), [
+            'email' => 'test@example.com',
+            'password' => 'password',
+        ]);
+
+        $this->assertAuthenticated();
+    }
+
+    public function test_users_are_sent_back_to_the_page_they_asked_for_after_logging_in()
+    {
+        $user = User::factory()->create();
+
+        $this->get(route('favorites.index'))->assertRedirect(route('login'));
+
+        $this->post(route('login.store'), [
+            'email' => $user->email,
+            'password' => 'password',
+        ])->assertRedirect(route('favorites.index', absolute: false));
     }
 
     public function test_users_can_authenticate_with_a_normalized_gmail_alias()
@@ -45,7 +72,7 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticatedAs($user);
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $response->assertRedirect(route('pokedex.index', absolute: false));
     }
 
     /* @chisel-2fa */

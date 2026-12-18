@@ -1,5 +1,5 @@
 import { Link } from '@inertiajs/react';
-import { Heart, LayoutGrid, Sparkles } from 'lucide-react';
+import { FolderHeart, Heart, LayoutGrid } from 'lucide-react';
 import AppLogo from '@/components/app-logo';
 import { NavFooter } from '@/components/nav-footer';
 import { NavMain } from '@/components/nav-main';
@@ -13,26 +13,26 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
-import { dashboard } from '@/routes';
+import { index as collections } from '@/routes/collections';
 import { index as favorites } from '@/routes/favorites';
-import { index as pokemon } from '@/routes/pokemon';
+import { index as pokedex } from '@/routes/pokedex';
 import type { NavItem } from '@/types';
 
 const mainNavItems: NavItem[] = [
     {
-        title: 'Dashboard',
-        href: dashboard(),
-        icon: LayoutGrid,
-    },
-    {
         title: 'Pokédex',
-        href: pokemon(),
-        icon: Sparkles,
+        href: pokedex(),
+        icon: LayoutGrid,
     },
     {
         title: 'Favorites',
         href: favorites(),
         icon: Heart,
+    },
+    {
+        title: 'Collections',
+        href: collections(),
+        icon: FolderHeart,
     },
 ];
 
@@ -45,7 +45,7 @@ export function AppSidebar() {
                 <SidebarMenu>
                     <SidebarMenuItem>
                         <SidebarMenuButton size="lg" asChild>
-                            <Link href={dashboard()} prefetch>
+                            <Link href={pokedex()} prefetch>
                                 <AppLogo />
                             </Link>
                         </SidebarMenuButton>

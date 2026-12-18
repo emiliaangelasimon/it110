@@ -1,60 +1,73 @@
-# Evolution of a World: A Pokédex Journey
+# Pokédex
 
-An interactive Laravel + React single-page application that presents Pokémon
-data as a nine-generation narrative. Authenticated users can save Pokémon,
-write personal notes, update notes, and remove favorites.
+An IT 110 final project: a Pokédex web app built with Laravel and React. Browse
+every Pokémon from PokéAPI, search and filter them, read their stats and
+evolution chains, and keep your own favorites, collections and private notes.
+It grew out of the team's first version, "Evolution of a World: A Pokédex
+Journey", and keeps that project's accounts, PostgreSQL database and
+PokéAPI-first approach.
 
 ## Project overview
 
-The application uses PokéAPI as a public data source and presents it as a
-guided story rather than a plain table:
+The landing page tells the app's story in three short sections, then hands
+over to the product:
 
-1. **The beginning** — Kanto and the original 151 Pokémon.
-2. **A world expands** — generations 2 through 8 and their changing regions.
-3. **Make it yours** — authenticated favorites and personal notes.
+1. **Discover the Pokémon world** — six featured Pokémon that change every
+   day.
+2. **Explore and learn** — browse by type, then open any Pokémon for its
+   stats, abilities and evolutions.
+3. **Build your collection** — favorites, collections and private notes for
+   signed-in trainers.
 
-The application uses Laravel's HTTP client, a 24-hour cache, pagination,
-local backup data, and responsive React/Inertia interfaces.
+All Pokémon data comes live from [PokéAPI](https://pokeapi.co). Nothing about
+a Pokémon is hard-coded.
 
 ## Core features
 
-- Laravel Fortify registration, login, logout, password reset, passkeys,
-  two-factor authentication, and Gmail verification.
-- Six-digit Gmail verification codes with ten-minute expiry.
-- Duplicate Gmail prevention using normalized email identifiers and database
-  uniqueness constraints.
-- PostgreSQL-backed users, pending registrations, sessions, and favorites.
-- PokéAPI catalog with a 24-hour cache and local backup fallback.
-- Paginated Pokédex and nine ordered generation chapters.
-- User-specific favorites CRUD:
-    - Create from the Pokédex.
-    - Read from the favorites page.
-    - Update personal notes.
-    - Delete a favorite.
-- Authorization policies ensure a user cannot modify another user's favorite.
-- Responsive Tailwind layouts for mobile, tablet, and desktop.
-- Inertia navigation without full-page reloads.
+- **Pokédex.** All 1,025 Pokémon with official artwork, search by name or
+  number, a type filter and pagination. Detail pages show types, abilities
+  (with their effect text), base stats, the Pokédex entry and the full
+  evolution chain, branches included.
+- **Accounts.** Register, log in and log out with Laravel Fortify. Password
+  reset, passkeys and two-factor authentication come with the starter kit.
+  Favorites, collections and notes are private to their owner.
+- **Favorites.** One tap on any card or detail page. A favorite cannot be
+  added twice.
+- **Collections.** Create, rename and delete your own collections and add
+  Pokémon to them from the detail page. A Pokémon appears once per
+  collection.
+- **Notes.** One private note per Pokémon.
+- **Duplicate-account protection.** Email addresses are normalized, so Gmail
+  dots, `+tags` and `googlemail.com` cannot be used to register the same
+  inbox twice (`users.normalized_email` is unique).
+- **Resilient by design.** PokéAPI answers are cached for 24 hours and kept
+  as a saved copy for 30 days. If the API goes down the app serves the saved
+  copy with a "Showing saved data" banner, and shows a friendly page when
+  nothing is saved.
+- **Design.** A red-accent theme with light and dark modes, type-colored
+  cards, hover and entrance animations (switched off for people who prefer
+  reduced motion), skeleton loading states, toasts and a layout that works
+  from phones to wide screens.
 
 ## Technology
 
-| Area     | Technology                              |
-| -------- | --------------------------------------- |
-| Backend  | Laravel 13, PHP 8.3+, Laravel Fortify   |
-| Frontend | React 19, TypeScript, Inertia.js        |
-| Styling  | Tailwind CSS 4, shadcn-style components |
-| Database | PostgreSQL                              |
-| API      | PokéAPI                                 |
-| Mail     | Gmail SMTP                              |
-| Testing  | PHPUnit, Laravel testing helpers        |
+| Area     | Technology                                          |
+| -------- | --------------------------------------------------- |
+| Backend  | Laravel 13, PHP 8.3+, Laravel Fortify               |
+| Frontend | React 19, TypeScript, Inertia.js 3                  |
+| Styling  | Tailwind CSS 4, shadcn-style components             |
+| Database | PostgreSQL                                          |
+| API      | PokéAPI through Laravel's HTTP client               |
+| Testing  | Pest and PHPUnit, Laravel testing helpers           |
+| Quality  | Pint, PHPStan (Larastan), oxlint, oxfmt, TypeScript |
 
 ## Requirements
 
 - PHP 8.3 or newer
 - PHP PostgreSQL extensions: `pdo_pgsql` and `pgsql`
 - Composer
-- Node.js 20 or newer
+- Node.js 22.18 or newer (the build and check tools require it)
 - PostgreSQL 14 or newer
-- A Gmail account with a Google App Password for SMTP
 
 ## Local setup
 
@@ -82,168 +95,156 @@ DB_USERNAME=postgres
 DB_PASSWORD=your_password
 ```
 
-### 3. Configure Gmail SMTP
+Keep your real `.env` private; it is not part of the repository. The same
+file sets the site name in the browser tab: `.env.example` uses
+`APP_NAME="Pokédex"`, so change `APP_NAME` in your own `.env` if it still says
+`Laravel`, then rebuild the front end.
 
-Generate a Google App Password for the Gmail account, then update `.env`:
+PokéAPI needs no key. To point the app somewhere else, set `POKEAPI_BASE_URL`
+in `.env`.
 
-```env
-MAIL_MAILER=smtp
-MAIL_HOST=smtp.gmail.com
-MAIL_PORT=587
-MAIL_USERNAME=your_account@gmail.com
-MAIL_PASSWORD=your_google_app_password
-MAIL_FROM_ADDRESS="your_account@gmail.com"
-MAIL_FROM_NAME="${APP_NAME}"
-```
-
-Do not commit `.env` or a normal Gmail password. The App Password is a
-16-character Google-generated credential.
-
-### 4. Build the database
+### 3. Build the database
 
 ```powershell
-php artisan migrate --force
+php artisan migrate
 ```
 
-The migration creates the users, pending registrations, sessions, favorites,
-and authentication tables.
+This creates the users, sessions, cache, favorites, collections, collection
+entries and notes tables. Add `--seed` to create one demo user,
+`test@example.com`, whose password is the default in
+`database/factories/UserFactory.php`. Or skip that and register your own
+account in the app.
 
-### 5. Run the application
+### 4. Run the application
 
-Run both commands in separate terminals:
+For a production-style build:
 
 ```powershell
+npm run build
 php artisan serve
-```
-
-```powershell
-npm run dev
 ```
 
 Open <http://127.0.0.1:8000>.
 
-For a production-style frontend build:
+While developing, run the server and Vite together with hot reload:
 
 ```powershell
-npm run build
+composer dev
 ```
 
-## Authentication and verification
+## Accounts and sessions
 
-Registration is intentionally two-stage:
+Registration is the standard Fortify flow: fill in name, email and password,
+and you are signed in and sent to the Pokédex.
 
-1. The user submits registration details.
-2. Laravel validates name, password, and a Gmail address.
-3. The application checks the `users` and `pending_registrations` tables.
-4. Gmail aliases are normalized so dots, `+tag`, and `googlemail.com`
-   cannot bypass uniqueness.
-5. A six-digit code is generated, hashed, and stored with a ten-minute expiry.
-6. The code is delivered through Gmail SMTP.
-7. On valid verification, the application creates the real user inside a
-   database transaction and logs the user into the session.
-
-The database unique constraints provide a final safeguard when two requests
-arrive at the same time.
-
-## Sessions, cookies, and requests
-
-- The `web` guard uses Laravel session authentication.
-- Login stores the user ID in a server-side session.
-- The `remember` option creates a persistent login cookie.
+- The `web` guard uses Laravel session authentication. Login stores the user
+  ID in a server-side session, and the `remember` option adds a persistent
+  login cookie.
 - Laravel encrypts and signs cookies and protects requests with CSRF/XSRF
-  tokens.
-- Inertia sends normal Laravel HTTP requests, so the application keeps
-  session authentication and validation behavior without full page reloads.
-- `auth` protects account pages, while `verified` protects application data.
+  tokens. Inertia sends ordinary Laravel requests, so sessions, validation
+  and redirects behave exactly as in a classic app, without full page
+  reloads.
+- Guests can browse the Pokédex but are redirected to the login page for
+  favorites, collections, notes and settings. After login they return to the
+  page they asked for.
+- Email normalization and the unique database indexes stop duplicate
+  accounts, even when two sign-ups arrive at the same time.
 
 ## API integration and reliability
 
-`App\Services\PokeApiService` requests PokéAPI with:
+`App\Services\PokeApi\PokeApiService` is the only code that talks to PokéAPI.
+It requests with a short timeout (8 seconds, 3 to connect) and two retries.
+Each answer is kept twice: a fresh copy for 24 hours and a saved copy for 30
+days.
 
-- `acceptJson()`
-- a ten-second timeout
-- three retries
-- 24-hour cache entries
+- A fresh copy is served from the cache without calling the API.
+- When the API fails, the saved copy is served and a banner says so. After one
+  failed call the app pauses PokéAPI for 30 seconds, so an outage costs one
+  retry cycle instead of one per card. The banner's Retry button skips the
+  pause.
+- With nothing saved, a friendly 503 page appears instead of a stack trace.
+  The landing page still loads and shows empty states.
+- An unknown Pokémon is a 404 and is never treated as an outage.
+- Pokémon pages load their evolution chain and ability text after the page
+  itself (Inertia deferred props), so a slow or failing part cannot blank the
+  rest of the page.
 
-The catalog cache key is `pokemon.all`. Page responses use
-`pokemon.page.{page}.{perPage}`. A cache hit avoids another external request.
-
-If PokéAPI fails, the application:
-
-- Logs the failure.
-- Uses `storage/app/pokemon-backup.json`.
-- Displays a visible fallback message on the Pokédex page.
-- Keeps user favorites readable and editable.
-
-The local backup is a snapshot of the PokéAPI catalog. Sprites are served
-from `public/sprites`.
+[docs/testing.md](docs/testing.md) lists each failure case with how to
+simulate it by hand and which tests cover it.
 
 ## CRUD behavior
 
-| Operation       | Route                          | Access                     |
-| --------------- | ------------------------------ | -------------------------- |
-| Create favorite | `POST /favorites`              | Authenticated and verified |
-| Read favorites  | `GET /favorites`               | Authenticated and verified |
-| Update note     | `PATCH /favorites/{favorite}`  | Owner only                 |
-| Delete favorite | `DELETE /favorites/{favorite}` | Owner only                 |
+| Operation                       | Route                                                                                            | Access     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------ | ---------- |
+| Create / read / delete favorite | `POST /favorites`, `GET /favorites`, `DELETE /favorites/{pokemonId}`                             | Signed in  |
+| Create or update a note         | `PUT /notes/{pokemonId}`                                                                         | Signed in  |
+| Delete a note                   | `DELETE /notes/{pokemonId}`                                                                      | Signed in  |
+| Create / read collections       | `POST /collections`, `GET /collections`, `GET /collections/{collection}`                         | Signed in  |
+| Rename / delete a collection    | `PATCH /collections/{collection}`, `DELETE /collections/{collection}`                            | Owner only |
+| Add / remove a Pokémon          | `POST /collections/{collection}/pokemon`, `DELETE /collections/{collection}/pokemon/{pokemonId}` | Owner only |
 
-The `FavoritePolicy` checks `user_id`, and database constraints prevent a user
-from saving the same Pokémon twice.
+`PokemonCollectionPolicy` checks ownership. Database unique constraints
+prevent duplicate favorites, collection entries and notes, and collection
+names are unique per user (ignoring case) through validation. Deleting a user
+removes all of their data.
 
 ## Main routes
 
-| Route              | Purpose                      |
-| ------------------ | ---------------------------- |
-| `/`                | Narrative landing page       |
-| `/register`        | Registration                 |
-| `/register/verify` | Enter the email code         |
-| `/login`           | Login                        |
-| `/dashboard`       | Authenticated dashboard      |
-| `/pokemon`         | Paginated Pokédex            |
-| `/chapters/{1-9}`  | Ordered generation story     |
-| `/favorites`       | User-specific favorites CRUD |
+| Route                 | Purpose                                    |
+| --------------------- | ------------------------------------------ |
+| `/`                   | Landing page                               |
+| `/pokedex`            | Search, filter and browse all Pokémon      |
+| `/pokedex/{pokemon}`  | Detail page (a number or a name)           |
+| `/favorites`          | Your favorites                             |
+| `/collections`        | Your collections, and `/collections/{id}`  |
+| `/register`, `/login` | Create an account, sign in                 |
+| `/settings/profile`   | Profile, password, security and appearance |
 
-## Tests
-
-Run all tests:
+## Tests and quality checks
 
 ```powershell
 php artisan test
-```
-
-Run focused suites:
-
-```powershell
-php artisan test tests/Feature/Auth
-php artisan test tests/Feature/FavoriteTest.php
-php artisan test tests/Unit/PokeApiServiceTest.php
-```
-
-The test suite covers registration, duplicate Gmail handling, code expiry,
-login, logout, 2FA, password reset, owner-only favorites, API caching,
-and API fallback.
-
-## Quality checks
-
-```powershell
 vendor/bin/pint --test
 vendor/bin/phpstan analyse
+npm run check
 npm run types:check
 npm run build
 ```
 
+`composer ci:check` runs the lint, type checks and tests in one go (everything
+above except PHPStan and the build). Tests use an in-memory SQLite
+database and a fake PokéAPI, so they need neither PostgreSQL nor internet
+access. [docs/testing.md](docs/testing.md) maps every create, read, update
+and delete case to its test.
+
 ## Performance
 
-The 24-hour cache is the main optimization. A local measurement on
-2026-12-16 showed:
+The PokéAPI cache is the main optimization. To measure it:
 
-| Request              |      Time |
-| -------------------- | --------: |
-| Cold PokéAPI request | 529.56 ms |
-| Warm cached request  |    101 ms |
+```powershell
+php artisan pokedex:benchmark --runs=3
+```
 
-The cached request was approximately 81% faster. The exact result depends
-on network, PostgreSQL, hardware, and cache state.
+The command loads the Pokédex list and a detail page with an empty and then a
+warm cache, compares fetching 24 Pokémon one by one against in parallel, and
+writes the results to [docs/performance.md](docs/performance.md). It clears
+the PokéAPI cache first, so pages you open afterwards are slow once while the
+cache refills, and it needs internet access. On the latest run the warm
+Pokédex list was about 70 times faster than the cold one, and pooled requests
+about 15 times faster than sequential ones.
+
+## Where things are
+
+| Path                               | What lives there                                                                      |
+| ---------------------------------- | ------------------------------------------------------------------------------------- |
+| `app/Services/PokeApi/`            | The PokéAPI client, its caching and the search and filter query                       |
+| `app/Http/Controllers/`            | Pokédex, Pokémon, favorites, collections and notes controllers                        |
+| `app/Policies/`                    | Ownership rules for collections                                                       |
+| `resources/js/pages/`              | Inertia pages: landing, Pokédex, detail, favorites, collections, auth                 |
+| `resources/js/components/pokedex/` | Cards, type badges, stat bars, evolution chain, dialogs and more                      |
+| `resources/css/app.css`            | Theme tokens and animations (type colors live in `resources/js/lib/pokemon-types.ts`) |
+| `tests/Support/PokeApiFake.php`    | The fake API every test uses                                                          |
+| `docs/`                            | Testing guide, performance results and the project report                             |
 
 ## Team and roles
 
@@ -257,11 +258,15 @@ on network, PostgreSQL, hardware, and cache state.
 ## Credits and disclosure
 
 - Pokémon data: [PokéAPI](https://pokeapi.co).
-- Pokémon artwork: PokeAPI sprites repository.
-- Pokémon names and artwork belong to their respective owners.
+- Pokémon artwork: the PokéAPI sprites repository.
+- Pokémon names and artwork belong to their respective owners. This is an
+  unofficial fan project.
 - Base application: Laravel React starter kit.
-- AI assistance: GitHub Copilot was used to inspect, implement, test, and
-  document the project. Final code was validated by the project team.
+- AI assistance: GitHub Copilot was used to inspect, implement, test and
+  document the first version. Claude Code was used to rebuild the Pokédex
+  experience in this repository (pages, components, backend, tests and
+  documentation). The team reviewed the changes and ran the validation
+  commands.
 
-See [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md) for the full
-technical report, test-case table, challenges, and work distribution.
+See [`docs/PROJECT_REPORT.md`](docs/PROJECT_REPORT.md) for the technical
+report, test-case table, challenges and work distribution.

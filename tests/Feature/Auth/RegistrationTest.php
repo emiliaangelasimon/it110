@@ -2,12 +2,9 @@
 
 namespace Tests\Feature\Auth;
 
-use App\Models\PendingRegistration;
 use App\Models\User;
-use App\Notifications\VerifyEmailCode;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Support\Facades\Notification;
 use Laravel\Fortify\Features;
 use Tests\TestCase;
 
@@ -29,56 +26,41 @@ class RegistrationTest extends TestCase
         $response->assertOk();
     }
 
-    public function test_new_users_are_created_only_after_code_verification()
+    public function test_new_users_can_register_and_are_signed_in_straight_away()
     {
-        Notification::fake();
-        $code = null;
-
         $response = $this->post(route('register.store'), [
             'name' => 'Test User',
-            'email' => 'test@gmail.com',
+            'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
         ]);
 
-        $response->assertRedirect(route('register.verify'));
-        $this->assertGuest();
-        $this->assertDatabaseHas('pending_registrations', [
-            'email' => 'test@gmail.com',
-            'normalized_email' => 'test@gmail.com',
-        ]);
-        $this->assertDatabaseMissing('users', ['email' => 'test@gmail.com']);
-
-        Notification::assertSentOnDemand(
-            VerifyEmailCode::class,
-            function (VerifyEmailCode $notification) use (&$code): bool {
-                $code = $notification->code;
-
-                return true;
-            },
-        );
-
-        $this->post(route('verification.code'), ['code' => $code])
-            ->assertRedirect(route('dashboard', absolute: false));
-
         $this->assertAuthenticated();
-        $this->assertDatabaseHas('users', [
-            'email' => 'test@gmail.com',
-            'normalized_email' => 'test@gmail.com',
-        ]);
-        $this->assertDatabaseMissing('pending_registrations', [
-            'email' => 'test@gmail.com',
-        ]);
+        $response->assertRedirect(route('pokedex.index', absolute: false));
 
-        $user = User::where('email', 'test@gmail.com')->firstOrFail();
+        $user = User::where('email', 'test@example.com')->firstOrFail();
+        $this->assertSame('test@example.com', $user->normalized_email);
         $this->assertTrue(Hash::check('password', $user->password));
-        $this->assertTrue($user->hasVerifiedEmail());
     }
 
-    public function test_existing_gmail_address_does_not_receive_a_code(): void
+    public function test_the_normalized_email_is_stored_for_gmail_aliases()
     {
-        Notification::fake();
+        $this->post(route('register.store'), [
+            'name' => 'Test User',
+            'email' => 'Test.User+pokedex@gmail.com',
+            'password' => 'password',
+            'password_confirmation' => 'password',
+        ]);
 
+        $this->assertDatabaseHas('users', [
+            // Fortify lowercases the address it stores; the alias-proof copy drops dots and +tags.
+            'email' => 'test.user+pokedex@gmail.com',
+            'normalized_email' => 'testuser@gmail.com',
+        ]);
+    }
+
+    public function test_an_address_that_is_already_registered_is_rejected()
+    {
         User::factory()->create([
             'email' => 'test@gmail.com',
             'normalized_email' => 'test@gmail.com',
@@ -89,19 +71,14 @@ class RegistrationTest extends TestCase
             'email' => 'test@gmail.com',
             'password' => 'password',
             'password_confirmation' => 'password',
-        ])
-            ->assertSessionHasErrors('email');
+        ])->assertSessionHasErrors('email');
 
-        Notification::assertNothingSent();
-        $this->assertDatabaseMissing('pending_registrations', [
-            'email' => 'test@gmail.com',
-        ]);
+        $this->assertGuest();
+        $this->assertSame(1, User::where('normalized_email', 'test@gmail.com')->count());
     }
 
-    public function test_normalized_gmail_alias_cannot_be_registered_twice(): void
+    public function test_a_gmail_alias_of_an_existing_account_cannot_be_registered()
     {
-        Notification::fake();
-
         User::factory()->create([
             'email' => 'test.user@gmail.com',
             'normalized_email' => 'testuser@gmail.com',
@@ -112,117 +89,30 @@ class RegistrationTest extends TestCase
             'email' => 'testuser+tag@gmail.com',
             'password' => 'password',
             'password_confirmation' => 'password',
-        ])
-            ->assertSessionHasErrors('normalized_email');
+        ])->assertSessionHasErrors(['normalized_email' => 'An account with this email address already exists.']);
 
-        Notification::assertNothingSent();
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'testuser+tag@gmail.com']);
     }
 
-    public function test_non_gmail_address_is_rejected(): void
+    public function test_empty_registration_fields_are_rejected()
     {
-        Notification::fake();
+        $this->post(route('register.store'), [])
+            ->assertSessionHasErrors(['name', 'email', 'password']);
 
+        $this->assertGuest();
+        $this->assertDatabaseCount('users', 0);
+    }
+
+    public function test_a_mismatched_password_confirmation_is_rejected()
+    {
         $this->post(route('register.store'), [
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password',
-            'password_confirmation' => 'password',
-        ])
-            ->assertSessionHasErrors('email');
-
-        Notification::assertNothingSent();
-    }
-
-    public function test_empty_registration_fields_are_rejected(): void
-    {
-        Notification::fake();
-
-        $this->post(route('register.store'), [])
-            ->assertSessionHasErrors(['name', 'email', 'password']);
-
-        Notification::assertNothingSent();
-        $this->assertDatabaseCount('pending_registrations', 0);
-    }
-
-    public function test_pending_registration_is_not_replaced_by_a_second_request(): void
-    {
-        Notification::fake();
-
-        $data = [
-            'name' => 'Test User',
-            'email' => 'test@gmail.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ];
-
-        $this->post(route('register.store'), $data)
-            ->assertRedirect(route('register.verify'));
-
-        $this->post(route('register.store'), $data)
-            ->assertSessionHasErrors('email');
-
-        Notification::assertSentOnDemandTimes(VerifyEmailCode::class, 1);
-        $this->assertSame(1, PendingRegistration::where('email', 'test@gmail.com')->count());
-    }
-
-    public function test_invalid_code_does_not_create_a_user(): void
-    {
-        Notification::fake();
-        $code = null;
-
-        $this->post(route('register.store'), [
-            'name' => 'Test User',
-            'email' => 'test@gmail.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
-
-        Notification::assertSentOnDemand(
-            VerifyEmailCode::class,
-            function (VerifyEmailCode $notification) use (&$code): bool {
-                $code = $notification->code;
-
-                return true;
-            },
-        );
-
-        $this->post(route('verification.code'), [
-            'code' => $code === '000000' ? '111111' : '000000',
-        ])
-            ->assertSessionHasErrors('code');
+            'password_confirmation' => 'different',
+        ])->assertSessionHasErrors('password');
 
         $this->assertGuest();
-        $this->assertDatabaseMissing('users', ['email' => 'test@gmail.com']);
-    }
-
-    public function test_expired_code_does_not_create_a_user(): void
-    {
-        Notification::fake();
-        $code = null;
-
-        $this->post(route('register.store'), [
-            'name' => 'Test User',
-            'email' => 'test@gmail.com',
-            'password' => 'password',
-            'password_confirmation' => 'password',
-        ]);
-
-        Notification::assertSentOnDemand(
-            VerifyEmailCode::class,
-            function (VerifyEmailCode $notification) use (&$code): bool {
-                $code = $notification->code;
-
-                return true;
-            },
-        );
-
-        PendingRegistration::where('email', 'test@gmail.com')
-            ->update(['email_verification_code_expires_at' => now()->subMinute()]);
-
-        $this->post(route('verification.code'), ['code' => $code])
-            ->assertSessionHasErrors('code');
-
-        $this->assertGuest();
-        $this->assertDatabaseMissing('users', ['email' => 'test@gmail.com']);
     }
 }

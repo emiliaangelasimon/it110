@@ -35,4 +35,17 @@ return [
         ],
     ],
 
+    'pokeapi' => [
+        'base_url' => env('POKEAPI_BASE_URL', 'https://pokeapi.co/api/v2/'),
+        'timeout' => 8,
+        'connect_timeout' => 3,
+        'retries' => 2,
+        'retry_sleep_ms' => 200,
+        // After a failed request, skip PokéAPI this long and serve saved copies instead. It has to outlast
+        // a whole retry cycle (3 attempts x the timeout), or a server that stalls is probed again at once.
+        'circuit_seconds' => 30,
+        'ttl' => 60 * 60 * 24,
+        'stale_ttl' => 60 * 60 * 24 * 30,
+    ],
+
 ];

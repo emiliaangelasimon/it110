@@ -30,7 +30,8 @@ class UserFactory extends Factory
         return [
             'name' => fake()->name(),
             'email' => $email,
-            'normalized_email' => EmailNormalizer::normalize($email),
+            // Follows whatever email a caller overrides, so the two never disagree.
+            'normalized_email' => fn (array $attributes) => EmailNormalizer::normalize($attributes['email']),
             'email_verified_at' => now(),
             'password' => static::$password ??= Hash::make('password'),
             'remember_token' => Str::random(10),

@@ -27,7 +27,7 @@ class CreateNewUser implements CreatesNewUsers
         Validator::make($input, [
             ...$this->profileRules(),
             'password' => $this->passwordRules(),
-        ])->validate();
+        ], $this->profileMessages())->validate();
 
         return User::forceCreate([
             'name' => $input['name'],

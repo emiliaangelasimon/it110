@@ -1,161 +1,190 @@
-# Project Report: Evolution of a World
+# Project Report: Pokédex
 
 ## 1. Project objective
 
-Evolution of a World is a Laravel, React, and Inertia.js single-page
-application that presents Pokémon data as a narrative across nine
-generations. It adds authenticated, user-specific CRUD content through
-favorites and personal notes.
+The Pokédex is a Laravel, React and Inertia.js web application that turns
+PokéAPI data into a searchable, personal Pokédex. Visitors can browse all
+1,025 Pokémon. Signed-in users add user-specific CRUD content: favorites,
+collections and private notes.
+
+The project began as "Evolution of a World: A Pokédex Journey", a
+generation-by-generation story with Gmail-verified sign-up and a favorites
+list. The current version keeps that stack, accounts and database, and
+replaces the chapter pages with a full Pokédex, collections, notes and a
+resilient API layer. Sections below describe the current version.
 
 ## 2. Narrative justification
 
-Pokémon data supports a chronological story because each generation adds a
-new region, species, visual identity, and mechanical theme. The application
-uses three ordered narrative sections:
+The landing page keeps the narrative idea in three ordered sections:
 
-1. The original Kanto region establishes the world.
-2. Later generations expand regions and creature design.
-3. Authentication and favorites turn the public story into a personal journey.
+1. **Discover** — featured Pokémon that change every day.
+2. **Explore and learn** — browse by type, then open a Pokémon for its stats,
+   abilities and evolution chain.
+3. **Collect** — favorites, collections and notes turn the public Pokédex
+   into a personal one.
 
-The generation chapter pages also provide an introduction, a data section,
-and a transition to the next chapter.
+Each detail page also shows the Pokémon's evolution chain, which carries the
+"evolution" theme of the original story.
 
 ## 3. Technical implementation
 
 ### Backend
 
-- Laravel 13 with Fortify authentication.
-- PostgreSQL database with Eloquent models and migrations.
-- Eloquent queries and validation rules avoid raw SQL injection risks.
-- `FavoritePolicy` restricts update and delete operations to the owner.
-- Database unique constraints protect duplicate emails and duplicate favorites.
+- Laravel 13 with Fortify authentication (passkeys and two-factor included).
+- PostgreSQL with Eloquent models and migrations.
+- Eloquent queries and Form Request validation avoid raw SQL injection risks.
+- `PokemonCollectionPolicy` restricts viewing and changing a collection to its
+  owner. Favorites and notes are always read and written through the signed-in
+  user's own relations.
+- Database unique constraints protect duplicate emails, favorites, collection
+  entries and notes.
 - Passwords use Laravel's hashed password cast.
-- Pending registration records hold registration details until email verification.
 
 ### Frontend
 
-- React 19 and TypeScript.
-- Inertia.js for SPA navigation.
-- Tailwind CSS responsive utilities.
-- shadcn-style UI components.
-- Mobile, tablet, and desktop layouts use `sm`, `md`, and `lg` breakpoints.
+- React 19 and TypeScript with Inertia.js for SPA navigation.
+- Tailwind CSS 4 theme tokens, shadcn-style UI components, light and dark mode.
+- Pokédex components in `resources/js/components/pokedex/`: cards, type badges,
+  stat bars, evolution chain, search, filter, pagination, dialogs and skeletons.
+- Entrance and hover animations, switched off for users who prefer reduced
+  motion.
+- Mobile-first layouts that work from 375 px upwards.
 
 ### API
 
-`PokeApiService` calls PokéAPI through Laravel's HTTP client. The service:
+`App\Services\PokeApi\PokeApiService` calls PokéAPI through Laravel's HTTP
+client. The service:
 
-- Uses a ten-second timeout.
-- Retries failed requests three times.
-- Stores page responses for 24 hours.
-- Stores the full catalog for 24 hours.
-- Falls back to `storage/app/pokemon-backup.json`.
+- Uses an eight-second timeout (three to connect) and two retries.
+- Keeps each answer as a 24-hour fresh copy and a 30-day saved copy.
+- Fetches the 24 cards of a page in parallel (a request pool).
+- Pauses PokéAPI for 30 seconds after a failure and serves saved copies.
+- Names Pokémon after their species, so "Giratina" is not "giratina-altered".
 
-The Pokédex page displays a warning when it is using local backup data.
+The Pokédex shows a "Showing saved data" banner when it is using a saved copy.
 
 ## 4. Authentication flow
 
-1. The user submits registration details.
-2. The email is normalized and checked against `users` and
-   `pending_registrations`.
-3. A six-digit code is generated and hashed.
-4. The code is sent through Gmail SMTP.
-5. The code is validated against the pending record and ten-minute expiry.
-6. A database transaction creates the real user and removes the pending record.
-7. The session logs the user in.
+1. The user submits name, email and password.
+2. The email is normalized (Gmail dots, `+tags` and `googlemail.com` are
+   removed from the copy used for uniqueness) and checked against
+   `users.normalized_email`.
+3. The user is created, signed in and sent to `/pokedex`.
 
-Login uses the `web` session guard. The `remember` option creates a persistent
-cookie. Laravel CSRF/XSRF protection protects form and Inertia requests.
+Login uses the `web` session guard and also accepts a Gmail alias of the
+registered address. The `remember` option creates a persistent cookie. Laravel
+CSRF/XSRF protection covers form and Inertia requests. Guests who open a
+protected page are sent to the login page and return to it afterwards.
 
 ## 5. CRUD implementation
 
-| Operation | Implementation                                              |
-| --------- | ----------------------------------------------------------- |
-| Create    | A Pokédex card submits Pokémon ID, name, and optional note. |
-| Read      | The favorites page lists the authenticated user's records.  |
-| Update    | The user edits the personal note.                           |
-| Delete    | The user removes a favorite through a confirmed request.    |
+| Operation | Favorites, collections and notes                                         |
+| --------- | ------------------------------------------------------------------------ |
+| Create    | Heart a Pokémon; create a collection; save a note.                       |
+| Read      | Favorites page, collections list and collection page, note on each page. |
+| Update    | Rename a collection or edit its description; edit a note.                |
+| Delete    | Remove a favorite, a Pokémon from a collection, a note or a collection.  |
 
-The database's `unique(['user_id', 'pokemon_id'])` constraint prevents
-duplicate favorites. The policy prevents cross-user updates and deletion.
+Unique constraints prevent duplicate favorites, collection entries and notes.
+The policy prevents cross-user access to collections, and deleting a user
+removes all of their data.
 
 ## 6. Error handling and consistency
 
-- API failures are logged and replaced by local backup data.
-- Missing API data does not delete stored favorites.
-- The favorites page marks unavailable Pokémon and retains the saved note.
-- Invalid email, empty fields, weak passwords, invalid codes, and expired
-  codes produce user-facing validation errors.
+- API failures are logged and replaced by saved copies, or by a friendly 503
+  page when nothing is saved. A 404 is a real answer and is never retried.
+- A failing evolution chain or ability lookup only affects its own section.
+- Saved favorites, collections and notes never depend on the API: they store
+  Pokémon ids, and names and artwork are looked up when a page is shown.
+- Invalid email, empty fields, weak passwords, mismatched passwords, duplicate
+  names and out-of-range ids produce user-facing validation errors.
+- The error pages the app raises itself (403 for someone else's collection, 404
+  for an unknown page, Pokémon or collection, and 503 when PokéAPI is
+  unavailable) use the same friendly layout and shared props as the rest of
+  the app.
 - Concurrent registrations are protected by database uniqueness.
-- A failed SMTP send removes the pending registration and displays an error.
 
 ## 7. Test-case table
 
-| ID    | Test case                            | Expected result                   | Actual result |
-| ----- | ------------------------------------ | --------------------------------- | ------------- |
-| TC-01 | Guest opens `/favorites`             | Redirect to login                 | Pass          |
-| TC-02 | User creates a favorite              | Favorite saved for current user   | Pass          |
-| TC-03 | User saves the same Pokémon twice    | Duplicate validation error        | Pass          |
-| TC-04 | User updates own note                | Note changed                      | Pass          |
-| TC-05 | User updates another user's favorite | HTTP 403                          | Pass          |
-| TC-06 | User deletes own favorite            | Record removed                    | Pass          |
-| TC-07 | User deletes another user's favorite | HTTP 403                          | Pass          |
-| TC-08 | Register a new Gmail address         | Pending record created, code sent | Pass          |
-| TC-09 | Enter valid code                     | User created and authenticated    | Pass          |
-| TC-10 | Enter invalid code                   | User not created, error shown     | Pass          |
-| TC-11 | Enter expired code                   | User not created, error shown     | Pass          |
-| TC-12 | Register an existing Gmail           | Duplicate error, no code sent     | Pass          |
-| TC-13 | Register Gmail alias                 | Normalized duplicate detected     | Pass          |
-| TC-14 | Register a non-Gmail address         | Validation error                  | Pass          |
-| TC-15 | Submit empty registration            | Required-field errors             | Pass          |
-| TC-16 | Login with valid password            | Session created                   | Pass          |
-| TC-17 | Login with invalid password          | Guest remains unauthenticated     | Pass          |
-| TC-18 | Login with Gmail alias               | Normalized account found          | Pass          |
-| TC-19 | PokéAPI request succeeds             | Catalog response cached           | Pass          |
-| TC-20 | PokéAPI request fails                | Local backup returned             | Pass          |
-| TC-21 | Favorites page uses backup data      | Favorites remain readable         | Pass          |
+| ID    | Test case                                      | Expected result                               | Actual result |
+| ----- | ---------------------------------------------- | --------------------------------------------- | ------------- |
+| TC-01 | Guest opens `/favorites`                       | Redirect to login                             | Pass          |
+| TC-02 | User favorites a Pokémon                       | Favorite saved, user returns to the same page | Pass          |
+| TC-03 | User favorites the same Pokémon twice          | No duplicate                                  | Pass          |
+| TC-04 | Pokémon id outside 1 to 1025                   | Validation error                              | Pass          |
+| TC-05 | User removes a favorite                        | Only their own row is removed                 | Pass          |
+| TC-06 | Create, rename and delete a collection         | Each step succeeds for the owner              | Pass          |
+| TC-07 | Collection name already used (any letter case) | Validation error; another user may reuse it   | Pass          |
+| TC-08 | Add the same Pokémon to a collection twice     | One entry                                     | Pass          |
+| TC-09 | Another user opens or changes a collection     | Friendly 403 page                             | Pass          |
+| TC-10 | Collection id is not a number                  | Friendly 404 page                             | Pass          |
+| TC-11 | User saves a note twice                        | One note, edited in place                     | Pass          |
+| TC-12 | Empty, blank or over-long note                 | Validation error                              | Pass          |
+| TC-13 | Register a new user                            | Signed in and sent to `/pokedex`              | Pass          |
+| TC-14 | Register an address that already exists        | Duplicate error                               | Pass          |
+| TC-15 | Register a Gmail alias of an existing account  | Normalized duplicate detected                 | Pass          |
+| TC-16 | Submit an empty registration form              | Required-field errors                         | Pass          |
+| TC-17 | Login with a valid password                    | Session created                               | Pass          |
+| TC-18 | Login with an invalid password                 | Guest remains unauthenticated                 | Pass          |
+| TC-19 | Login with a Gmail alias                       | Normalized account found                      | Pass          |
+| TC-20 | Search by name, number and type                | Matching Pokémon, paginated 24 per page       | Pass          |
+| TC-21 | PokéAPI request succeeds twice                 | Second answer served from the cache           | Pass          |
+| TC-22 | PokéAPI fails and a saved copy exists          | Saved copy shown with a banner                | Pass          |
+| TC-23 | PokéAPI fails and nothing is saved             | Friendly 503 page, landing page still loads   | Pass          |
+| TC-24 | Unknown Pokémon                                | 404 page, not retried                         | Pass          |
+| TC-25 | Pokémon with a form-suffixed API name          | Listed and searchable by its species name     | Pass          |
 
-Final validation: 64 PHPUnit tests passed with 242 assertions.
+Final validation: see [testing.md](testing.md) for the name of the Pest or
+PHPUnit test behind each row and for how to run it. `php artisan test`
+runs the whole suite.
 
 ## 8. Load-time results
 
-Measurement method:
+Measured with `php artisan pokedex:benchmark --runs=3` on 2026-12-18
+(details and browser timings in [performance.md](performance.md)):
 
-1. Clear the Laravel cache.
-2. Call `PokeApiService::list(1, 20)` once.
-3. Call the same method again.
-4. Record elapsed milliseconds.
+| Page                           | Cold cache | Warm cache | PokéAPI requests |
+| ------------------------------ | ---------: | ---------: | ---------------- |
+| Pokédex list (`/pokedex`)      |  1442.3 ms |    20.8 ms | 26 → 0           |
+| Pokémon detail (`/pokedex/25`) |  1678.1 ms |    23.3 ms | 5 → 0            |
 
-| State               |    Result |
-| ------------------- | --------: |
-| Cold API request    | 529.56 ms |
-| Warm cached request |    101 ms |
-
-The warm request was approximately 81% faster. Results vary by network,
-database, hardware, and cache state.
+Fetching 24 Pokémon took 10.5 s one by one and 0.7 s with a request pool
+(about 15 times faster). Results vary by network, database, hardware and
+cache state.
 
 ## 9. Challenges and solutions
 
 ### Network failures
 
-The development network intermittently failed to reach PokéAPI. The
-application now retries requests and uses a local catalog backup.
-
-### Mail delivery
-
-The original `MAIL_MAILER=log` setting wrote verification messages to the
-Laravel log instead of sending them. Gmail SMTP was configured using a Google
-App Password, and the application now sends six-digit codes.
+PokéAPI can be slow or unreachable. The service retries, keeps saved copies
+for 30 days, and pauses the API after a failure so one outage does not cost a
+retry cycle per card. A pause longer than a whole retry cycle stops a hanging
+server from being probed again at once.
 
 ### Duplicate registration
 
-The original flow created the account before verification. The new flow
-stores pending registration data, verifies the code, and creates the user
-inside a transaction. Unique database indexes guard simultaneous requests.
+Gmail treats dots and `+tags` as the same inbox. The app stores a normalized
+copy of every address, enforces it with a unique index and checks it at
+registration and login. The first version also verified a six-digit code by
+email; the current version uses standard registration without that step.
 
-### Missing favorites UI
+### Misleading API names
 
-The backend existed but no favorites React page was present. A responsive
-favorites page now supports reading, editing notes, and deleting records.
+PokéAPI names about 35 Pokémon after their default form (`giratina-altered`).
+The index and detail pages now take names from the species endpoint, and cached
+copies saved before the change are not reused.
+
+### Typing while a search is loading
+
+A debounced search box can overwrite what the user typed when the response to
+an earlier keystroke arrives. The search box now ignores the echo of its own
+request, so no keystroke is lost.
+
+### Errors before the layout exists
+
+Laravel can raise a 404 while binding a route, before the shared Inertia
+props are loaded. The Inertia middleware now runs before route binding so even
+those error pages render inside the normal layout.
 
 ## 10. Work distribution
 
@@ -169,12 +198,15 @@ The team collaborated on validation and final testing.
 
 ## 11. AI tool disclosure
 
-GitHub Copilot was used to:
+GitHub Copilot was used on the first version to:
 
 - Review and explain existing code.
-- Implement authentication, API fallback, CRUD UI, and tests.
+- Implement authentication, API fallback, the favorites UI and tests.
 - Create documentation and report tables.
-- Run build, test, formatting, and static-analysis checks.
+- Run build, test, formatting and static-analysis checks.
 
-The project team reviewed the generated changes and ran the final validation
-commands.
+Claude Code was used to rebuild the Pokédex experience in this repository: the
+Pokédex, detail, favorites and collections pages, the notes and collections
+backend, the resilient API service, the visual design and animation, the tests
+and these documents. The project team reviewed the generated changes and ran
+the final validation commands.

@@ -1,43 +1,41 @@
 <?php
 
+use App\Http\Controllers\CollectionController;
+use App\Http\Controllers\CollectionPokemonController;
 use App\Http\Controllers\FavoriteController;
-use App\Http\Controllers\PendingRegistrationController;
+use App\Http\Controllers\HomeController;
+use App\Http\Controllers\PokedexController;
 use App\Http\Controllers\PokemonController;
-use App\Http\Controllers\VerifyEmailCodeController;
+use App\Http\Controllers\PokemonNoteController;
 use Illuminate\Support\Facades\Route;
 
-Route::inertia('/', 'welcome')->name('home');
+Route::get('/', HomeController::class)->name('home');
 
-Route::get('register', [PendingRegistrationController::class, 'create'])
-    ->middleware('guest')
-    ->name('register');
+Route::get('pokedex', [PokedexController::class, 'index'])->name('pokedex.index');
+Route::get('pokedex/{pokemon}', [PokemonController::class, 'show'])->name('pokedex.show');
 
-Route::post('register', [PendingRegistrationController::class, 'store'])
-    ->middleware(['guest', 'throttle:6,1'])
-    ->name('register.store');
-
-Route::get('register/verify', [PendingRegistrationController::class, 'verify'])
-    ->middleware('guest')
-    ->name('register.verify');
-
-Route::post('register/resend', [PendingRegistrationController::class, 'resend'])
-    ->middleware(['guest', 'throttle:6,1'])
-    ->name('register.resend');
-
-Route::post('email/verification-code', [VerifyEmailCodeController::class, 'store'])
-    ->middleware('throttle:6,1')
-    ->name('verification.code');
-
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware('auth')->group(function () {
     Route::get('favorites', [FavoriteController::class, 'index'])->name('favorites.index');
     Route::post('favorites', [FavoriteController::class, 'store'])->name('favorites.store');
-    Route::patch('favorites/{favorite}', [FavoriteController::class, 'update'])->name('favorites.update');
-    Route::delete('favorites/{favorite}', [FavoriteController::class, 'destroy'])->name('favorites.destroy');
-    Route::inertia('dashboard', 'dashboard')->name('dashboard');
+    Route::delete('favorites/{pokemonId}', [FavoriteController::class, 'destroy'])
+        ->whereNumber('pokemonId')
+        ->name('favorites.destroy');
+
+    Route::put('notes/{pokemonId}', [PokemonNoteController::class, 'upsert'])
+        ->whereNumber('pokemonId')
+        ->name('notes.upsert');
+    Route::delete('notes/{pokemonId}', [PokemonNoteController::class, 'destroy'])
+        ->whereNumber('pokemonId')
+        ->name('notes.destroy');
+
+    Route::resource('collections', CollectionController::class)->only(['index', 'store', 'show', 'update', 'destroy']);
+    Route::post('collections/{collection}/pokemon', [CollectionPokemonController::class, 'store'])
+        ->name('collections.pokemon.store');
+    Route::delete('collections/{collection}/pokemon/{pokemonId}', [CollectionPokemonController::class, 'destroy'])
+        ->whereNumber('pokemonId')
+        ->name('collections.pokemon.destroy');
 });
 
+Route::fallback(fn () => abort(404));
+
 require __DIR__.'/settings.php';
-Route::middleware(['auth', 'verified'])->group(function () {
-    Route::get('pokemon', [PokemonController::class, 'index'])->name('pokemon.index');
-    Route::get('chapters/{generation}', [PokemonController::class, 'chapter'])->whereNumber('generation')->where('generation', '[1-9]')->name('pokemon.chapter');
-});

@@ -24,6 +24,20 @@ trait ProfileValidationRules
     }
 
     /**
+     * What a person reads when an address is taken. `normalized_email` is an internal field, so its
+     * "has already been taken" is worded as the email address problem it is (Gmail dots and +tags
+     * all reach the same inbox).
+     *
+     * @return array<string, string>
+     */
+    protected function profileMessages(): array
+    {
+        return [
+            'normalized_email.unique' => __('An account with this email address already exists.'),
+        ];
+    }
+
+    /**
      * @return array<int, Unique|ValidationRule|array<mixed>|string>
      */
     protected function normalizedEmailRules(?int $userId = null): array
