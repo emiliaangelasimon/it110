@@ -4,10 +4,11 @@
 
 @source '../views';
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
+@source '../../storage/framework/views/*.php';
 
 @custom-variant dark (&:is(.dark *));
 
-@theme {
+@theme inline {
     --font-sans:
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
@@ -68,8 +69,8 @@
     --card-foreground: oklch(0.145 0 0);
     --popover: oklch(1 0 0);
     --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
+    --primary: oklch(0.59 0.235 26);
+    --primary-foreground: oklch(0.99 0 0);
     --secondary: oklch(0.97 0 0);
     --secondary-foreground: oklch(0.205 0 0);
     --muted: oklch(0.97 0 0);
@@ -80,7 +81,7 @@
     --destructive-foreground: oklch(0.577 0.245 27.325);
     --border: oklch(0.922 0 0);
     --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
+    --ring: oklch(0.63 0.2 25);
     --chart-1: oklch(0.646 0.222 41.116);
     --chart-2: oklch(0.6 0.118 184.704);
     --chart-3: oklch(0.398 0.07 227.392);
@@ -89,12 +90,12 @@
     --radius: 0.625rem;
     --sidebar: oklch(0.985 0 0);
     --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.59 0.235 26);
+    --sidebar-primary-foreground: oklch(0.99 0 0);
     --sidebar-accent: oklch(0.97 0 0);
     --sidebar-accent-foreground: oklch(0.205 0 0);
     --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    --sidebar-ring: oklch(0.63 0.2 25);
 }
 
 .dark {
@@ -104,8 +105,8 @@
     --card-foreground: oklch(0.985 0 0);
     --popover: oklch(0.145 0 0);
     --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
+    --primary: oklch(0.62 0.22 26);
+    --primary-foreground: oklch(0.99 0 0);
     --secondary: oklch(0.269 0 0);
     --secondary-foreground: oklch(0.985 0 0);
     --muted: oklch(0.269 0 0);
@@ -116,7 +117,7 @@
     --destructive-foreground: oklch(0.637 0.237 25.331);
     --border: oklch(0.269 0 0);
     --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
+    --ring: oklch(0.65 0.19 25);
     --chart-1: oklch(0.488 0.243 264.376);
     --chart-2: oklch(0.696 0.17 162.48);
     --chart-3: oklch(0.769 0.188 70.08);
@@ -124,12 +125,12 @@
     --chart-5: oklch(0.645 0.246 16.439);
     --sidebar: oklch(0.205 0 0);
     --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
+    --sidebar-primary: oklch(0.62 0.22 26);
+    --sidebar-primary-foreground: oklch(0.99 0 0);
     --sidebar-accent: oklch(0.269 0 0);
     --sidebar-accent-foreground: oklch(0.985 0 0);
     --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    --sidebar-ring: oklch(0.65 0.19 25);
 }
 
 @layer base {
@@ -139,5 +140,161 @@
 
     body {
         @apply bg-background text-foreground;
+    }
+}
+
+/*
+ * Motion. Everything animated is declared inside a no-preference media query,
+ * so people who ask for reduced motion get the same layout with no movement.
+ */
+@keyframes fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes shimmer-slide {
+    from {
+        background-position: 200% 0;
+    }
+
+    to {
+        background-position: -200% 0;
+    }
+}
+
+@keyframes pokeball-wobble {
+    0%,
+    100% {
+        transform: rotate(0deg);
+    }
+
+    25% {
+        transform: rotate(-12deg);
+    }
+
+    75% {
+        transform: rotate(12deg);
+    }
+}
+
+@keyframes heart-pop {
+    0% {
+        transform: scale(1);
+    }
+
+    40% {
+        transform: scale(1.3);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+@utility animate-fade-up {
+    @media (prefers-reduced-motion: no-preference) {
+        animation: fade-up 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+        animation-delay: var(--delay, 0ms);
+    }
+}
+
+@utility card-lift {
+    @media (prefers-reduced-motion: no-preference) {
+        transition:
+            transform 0.25s cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 0.25s ease;
+
+        &:hover,
+        &:focus-visible {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px -12px oklch(0.4 0.1 25 / 0.35);
+        }
+    }
+}
+
+@utility animate-wobble {
+    @media (prefers-reduced-motion: no-preference) {
+        &:hover {
+            animation: pokeball-wobble 0.6s ease-in-out;
+        }
+    }
+}
+
+@utility animate-heart-pop {
+    @media (prefers-reduced-motion: no-preference) {
+        animation: heart-pop 0.35s ease-out;
+    }
+}
+
+@utility shimmer {
+    @media (prefers-reduced-motion: no-preference) {
+        background-image: linear-gradient(
+            100deg,
+            transparent 30%,
+            oklch(1 0 0 / 0.35) 50%,
+            transparent 70%
+        );
+        background-size: 200% 100%;
+        animation: shimmer-slide 1.8s linear infinite;
+    }
+}
+
+@utility bg-brand-glow {
+    background-image:
+        radial-gradient(
+            60rem 28rem at 15% -10%,
+            oklch(0.63 0.22 25 / 0.14),
+            transparent 60%
+        ),
+        radial-gradient(
+            40rem 24rem at 100% 0%,
+            oklch(0.75 0.15 60 / 0.1),
+            transparent 60%
+        );
+}
+
+/*
+ * Scroll-in fade for the landing page. `useReveal` (resources/js/hooks/use-reveal.ts) sets
+ * data-visible once the element enters the viewport. Without motion the element is
+ * simply there, so nothing can stay invisible.
+ */
+@utility reveal {
+    @media (prefers-reduced-motion: no-preference) {
+        opacity: 0;
+        transform: translateY(20px);
+        transition:
+            opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+            transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        transition-delay: var(--delay, 0ms);
+
+        &[data-visible='true'] {
+            opacity: 1;
+            transform: none;
+        }
+    }
+}
+
+@keyframes float-slow {
+    0%,
+    100% {
+        transform: translateY(0);
+    }
+
+    50% {
+        transform: translateY(-10px);
+    }
+}
+
+@utility animate-float {
+    @media (prefers-reduced-motion: no-preference) {
+        animation: float-slow 6s ease-in-out infinite;
+        animation-delay: var(--delay, 0ms);
     }
 }

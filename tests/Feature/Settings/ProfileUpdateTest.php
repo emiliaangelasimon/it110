@@ -21,6 +21,23 @@ class ProfileUpdateTest extends TestCase
         $response->assertOk();
     }
 
+    public function test_changing_to_a_gmail_alias_of_another_account_explains_why_it_is_rejected()
+    {
+        User::factory()->create([
+            'email' => 'test.user@gmail.com',
+            'normalized_email' => 'testuser@gmail.com',
+        ]);
+        $user = User::factory()->create();
+
+        $this
+            ->actingAs($user)
+            ->patch(route('profile.update'), [
+                'name' => $user->name,
+                'email' => 'testuser+tag@gmail.com',
+            ])
+            ->assertSessionHasErrors(['normalized_email' => 'An account with this email address already exists.']);
+    }
+
     public function test_profile_information_can_be_updated()
     {
         $user = User::factory()->create();
