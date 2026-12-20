@@ -2,52 +2,63 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\StoreFavoriteRequest;
-use App\Http\Requests\UpdateFavoriteRequest;
-use App\Models\Favorite;
+use App\Http\Requests\Pokedex\FavoriteRequest;
+use App\Services\PokeApi\PokeApiService;
+use App\Support\PagedCards;
+use App\Support\PokemonCard;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
 
 class FavoriteController extends Controller
 {
-    public function index(Request $request, \App\Services\PokeApiService $pokeApi): Response
+    public function index(Request $request, PokeApiService $api): Response
     {
+        // Only Pokémon the Pokédex has a page for. Rows saved by the first version of the app for alternate
+        // forms (id 10001 and up) stay in the table, but one of them must not turn the whole page into a 404.
+        $favorites = $request->user()->favorites()
+            ->whereBetween('pokemon_id', [1, (int) config('pokedex.max_id')]);
+        $perPage = (int) config('pokedex.per_page');
+
+        $total = $favorites->count();
+        $lastPage = max(1, (int) ceil($total / $perPage));
+        $page = min(PagedCards::requestedPage($request), $lastPage);
+
+        $ids = array_values($favorites
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->forPage($page, $perPage)
+            ->pluck('pokemon_id')
+            ->map(fn ($id): int => (int) $id)
+            ->all());
+
         return Inertia::render('favorites/index', [
-            'favorites' => $request->user()
-                ->favorites()
-                ->latest()
-                ->get()
-                ->each(fn ($favorite) => $favorite->setAttribute(
-                    'available',
-                    $pokeApi->exists($favorite->pokemon_id)
-                )),
+            'pokemon' => PagedCards::props(
+                PokemonCard::many($api->pokemonMany($ids)),
+                $page,
+                $lastPage,
+                $total,
+                $perPage,
+            ),
         ]);
     }
 
-    public function store(StoreFavoriteRequest $request): RedirectResponse
+    public function store(FavoriteRequest $request): RedirectResponse
     {
-        $request->user()->favorites()->create($request->validated());
+        // createOrFirst leans on the unique index, so a double-click race is still one row.
+        $request->user()->favorites()->createOrFirst(['pokemon_id' => $request->pokemonId()]);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Added to your favorites.')]);
 
         return back();
     }
 
-    public function update(UpdateFavoriteRequest $request, Favorite $favorite): RedirectResponse
+    public function destroy(FavoriteRequest $request): RedirectResponse
     {
-        Gate::authorize('update', $favorite);
+        $request->user()->favorites()->where('pokemon_id', $request->pokemonId())->delete();
 
-        $favorite->update($request->validated());
-
-        return back();
-    }
-
-    public function destroy(Favorite $favorite): RedirectResponse
-    {
-        Gate::authorize('delete', $favorite);
-
-        $favorite->delete();
+        Inertia::flash('toast', ['type' => 'success', 'message' => __('Removed from your favorites.')]);
 
         return back();
     }

@@ -2,7 +2,9 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\PokeApi\PokeApiService;
 use Illuminate\Http\Request;
+use Inertia\Inertia;
 use Inertia\Middleware;
 
 class HandleInertiaRequests extends Middleware
@@ -35,6 +37,15 @@ class HandleInertiaRequests extends Middleware
      */
     public function share(Request $request): array
     {
+        // New request, clean slate: the "served stale data" flag is per request.
+        $pokeApi = app(PokeApiService::class);
+        $pokeApi->resetStale();
+
+        // The banner's Retry button must really retry, not wait out the pause after a failure.
+        if ($request->hasHeader('X-Pokedex-Retry')) {
+            $pokeApi->resume();
+        }
+
         return [
             ...parent::share($request),
             'name' => config('app.name'),
@@ -42,6 +53,15 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            // Heart state for every card on the page; empty for guests.
+            'favoriteIds' => fn (): array => $request->user()
+                ?->favorites()
+                ->orderBy('pokemon_id')
+                ->pluck('pokemon_id')
+                ->map(fn ($id): int => (int) $id)
+                ->all() ?? [],
+            // Resolved after the controller ran, and kept on partial reloads (deferred sections).
+            'apiStatus' => Inertia::always(fn (): array => ['stale' => $pokeApi->hadStaleData()]),
         ];
     }
 }
